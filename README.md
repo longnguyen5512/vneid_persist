@@ -14,6 +14,8 @@ KernelSU-Next + SuSFS module (`v2.6`) for hiding custom ROM (`lineage` / `adb_ro
 - **Action (`action.sh`)**:
   - Force-stops `com.vnid` and clears cached BShield verdict files (`cmwoawp.ogg`, `xwoccmwldwasxm.dat`), `cache/*`, and `app_webview/*` while preserving login/biometric `SKS_*` data.
 
-## Notes for Pixel 5 (`redfin`)
+## Pixel 5 (`redfin`) Compatibility
 
-- `post-fs-data.sh` and `service.sh` contain Xiaomi `unicorn` defaults (`unicorn-user`, `ro.build.fingerprint` override, `/data/adb/ksu/bin/ksu_susfs`). When using alongside **BRENE** on Pixel 5 (`redfin`), adjust or remove the `ro.build.flavor` / `ro.build.fingerprint` overrides if needed to avoid `Build.FINGERPRINT` drift.
+- Removed Xiaomi `unicorn` (`unicorn-user` / `ro.build.fingerprint`) overrides from `post-fs-data.sh` and `service.sh` so `ro.build.fingerprint` stays aligned with `Build.FINGERPRINT` alongside **BRENE**.
+- Auto-detects `/data/adb/ksu/bin/ksu_susfs` or `/data/adb/ksu/bin/susfs` in `service.sh` and `prop_watch.sh`.
+- Excludes `*/framework/*`, `*/overlay/*`, `*-res.apk`, `*idmap*`, and `/data/resource-cache/*` from `sus_path` / `sus_path_loop` (`sus_map` only) to keep `AppZygote` stable.

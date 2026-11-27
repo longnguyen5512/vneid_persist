@@ -11,6 +11,7 @@ PIDF=$MODDIR/prop_watch.pid
 RP=$MODDIR/bin/resetprop-rs
 KSU_RP=/data/adb/ksu/bin/resetprop
 SUSFS_BIN=/data/adb/ksu/bin/ksu_susfs
+[ -x "$SUSFS_BIN" ] || SUSFS_BIN=/data/adb/ksu/bin/susfs
 BB=/data/adb/ksu/bin/busybox
 FAKE_DIR=/data/adb/brene/fake_files
 
