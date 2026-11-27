@@ -1,0 +1,19 @@
+# vneid_persist
+
+KernelSU-Next + SuSFS module (`v2.6`) for hiding custom ROM (`lineage` / `adb_root`) traces from sensitive apps (such as VNeID / BShield) while keeping `AppZygote` stable across reboots.
+
+## Features
+
+- **Event-driven prop nuker (`prop_watch.sh` + `bin/resetprop-rs`)**:
+  - Uses `resetprop-rs --wait` (futex `futex_wait_queue_me`, 0% CPU polling) to watch `sys.lineage_settings_system_version`, `sys.lineage_settings_secure_version`, and `sys.lineage_settings_global_version`, then immediately removes them with `resetprop-rs --nuke` (falls back to `--hexpatch-delete` / `resetprop -d`).
+  - Also sweeps `lineage` / `adb_root` properties at `post-fs-data` and `service.sh`.
+- **AppZygote-safe SuSFS hiding (`service.sh`)**:
+  - Applies `add_sus_map`, `add_sus_path`, and `add_sus_path_loop` to `*lineage*` and debug init/config files while excluding Zygote-inherited overlay/framework APKs (`org.lineageos.platform-res.apk`, `LineageResUnicorn.apk`, `LineageResXiaomi.apk`) from `sus_path`.
+- **VFS-pinned `open_redirect` (`prop_watch.sh`)**:
+  - Keeps read-only file descriptors open via `busybox tail -n 0 -f` on `*sepolicy.cil`, `*file_contexts`, and `/system_ext/etc/permissions/Updater.xml` paired with `/data/adb/brene/fake_files/*` so Linux VFS does not evict their `struct inode` (`AS_FLAGS_OPEN_REDIRECT`).
+- **Action (`action.sh`)**:
+  - Force-stops `com.vnid` and clears cached BShield verdict files (`cmwoawp.ogg`, `xwoccmwldwasxm.dat`), `cache/*`, and `app_webview/*` while preserving login/biometric `SKS_*` data.
+
+## Notes for Pixel 5 (`redfin`)
+
+- `post-fs-data.sh` and `service.sh` contain Xiaomi `unicorn` defaults (`unicorn-user`, `ro.build.fingerprint` override, `/data/adb/ksu/bin/ksu_susfs`). When using alongside **BRENE** on Pixel 5 (`redfin`), adjust or remove the `ro.build.flavor` / `ro.build.fingerprint` overrides if needed to avoid `Build.FINGERPRINT` drift.

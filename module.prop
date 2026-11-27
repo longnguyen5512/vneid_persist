@@ -1,0 +1,6 @@
+id=vneid_persist
+name=VNeID & Custom ROM Stealth Persist
+version=v2.6
+versionCode=26
+author=nyx
+description=Event-driven LineageOS/adb_root prop nuker (resetprop-rs), SuSFS sus_path_loop (AppZygote-safe) + VFS-pinned open_redirect for sepolicy.cil/file_contexts/Updater.xml
