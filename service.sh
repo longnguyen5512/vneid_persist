@@ -66,7 +66,7 @@ apply_vfs_whiteouts() {
   fi
   [ -n "$VFS_CMD" ] || return 0
 
-  pkgs="com.vnid"
+  pkgs="com.vnid com.google.android.apps.walletnfcrel"
   if [ -f "$MODDIR/target_pkgs.txt" ]; then
     extra=$(grep -vE '^[[:space:]]*(#|$)' "$MODDIR/target_pkgs.txt" | tr '\n' ' ')
     [ -n "$extra" ] && pkgs="$pkgs $extra"
