@@ -10,12 +10,20 @@ clean_props() {
     $R -d "$p" 2>/dev/null
   done
   $R -d service.adb.root 2>/dev/null
+  $R -n init.svc.adb_root "" 2>/dev/null
+  $R -n init.svc.adbd "stopped" 2>/dev/null
   for t in ro.build.type ro.bootimage.build.type ro.odm.build.type ro.product.build.type ro.system.build.type ro.system_dlkm.build.type ro.system_ext.build.type ro.vendor.build.type ro.vendor_dlkm.build.type; do
     $R -n "$t" user
   done
   for t in ro.build.tags ro.system.build.tags ro.vendor.build.tags ro.product.build.tags ro.odm.build.tags ro.system_ext.build.tags ro.bootimage.build.tags ro.vendor_dlkm.build.tags ro.system_dlkm.build.tags; do
     $R -n "$t" release-keys
   done
+  display_id="$(getprop ro.build.display.id)"
+  case "$display_id" in
+    *test-keys*)
+      $R -n ro.build.display.id "$(printf '%s' "$display_id" | sed 's/test-keys/release-keys/g')"
+      ;;
+  esac
   $R -n ro.build.keys release-keys
 }
 
@@ -37,6 +45,41 @@ apply_open_redirects() {
   done
 }
 
+apply_nomount_whiteouts() {
+  NM=/data/adb/modules/nomount/bin/nm
+  [ -x "$NM" ] || NM=/data/adb/ksu/bin/nm
+  [ -x "$NM" ] || return 0
+  "$NM" version >/dev/null 2>&1 || return 0
+
+  pkgs="com.vnid"
+  if [ -f "$MODDIR/target_pkgs.txt" ]; then
+    extra=$(grep -vE '^[[:space:]]*(#|$)' "$MODDIR/target_pkgs.txt" | tr '\n' ' ')
+    [ -n "$extra" ] && pkgs="$pkgs $extra"
+  fi
+
+  pkg_list=$(cmd package list packages -U 2>/dev/null)
+  uid_list=""
+  for pkg in $pkgs; do
+    app_uid=$(printf '%s\n' "$pkg_list" | sed -n "s/^package:$pkg uid://p")
+    [ -n "$app_uid" ] && uid_list="$uid_list $app_uid"
+  done
+  [ -z "$uid_list" ] && return 0
+
+  nm_w=0
+  expose=$(find /system /product /system_ext /vendor \
+    \( -iname '*lineage*' -o -iname '*crdroid*' \) \
+    -prune -print 2>/dev/null)
+  [ -e /system/addon.d ] && expose="/system/addon.d
+$expose"
+
+  for uid in $uid_list; do
+    printf '%s\n' "$expose" | while IFS= read -r file; do
+      [ -n "$file" ] && "$NM" rule add --whiteout "$file" --uid "$uid" >/dev/null 2>&1 && nm_w=$((nm_w+1))
+    done
+  done
+  echo "nomount_whiteout: uids=[$uid_list]" >> "$LOG"
+}
+
 watch_props() {
   setsid sh "$MODDIR/prop_watch.sh" </dev/null >/dev/null 2>&1 &
 }
@@ -54,8 +97,8 @@ run_once() {
     /system/etc/init/bootstat-debug.rc \
     /vendor/etc/init/qmipriod.debug.rc \
     /system/etc/gps_debug.conf \
-    $(find /system /system_ext /product /vendor /odm -iname '*lineage*' 2>/dev/null) \
-    $(find /data/resource-cache -maxdepth 1 -iname '*lineage*' 2>/dev/null)
+    $(find /system /system_ext /product /vendor /odm \( -iname '*lineage*' -o -iname '*crdroid*' \) 2>/dev/null) \
+    $(find /data/resource-cache -maxdepth 1 \( -iname '*lineage*' -o -iname '*crdroid*' \) 2>/dev/null)
   do
     [ -e "$p" ] || continue
     $B add_sus_map "$p" >/dev/null 2>&1 && m=$((m+1))
@@ -68,13 +111,14 @@ run_once() {
     $B add_sus_path "$p" >/dev/null 2>&1 && n=$((n+1))
     $B add_sus_path_loop "$p" >/dev/null 2>&1 && l=$((l+1))
   done
-  echo "sus_path: $n, sus_map: $m, sus_path_loop: $l (excluded 3 zygote-inherited APKs from sus_path)" >> "$LOG"
+  echo "sus_path: $n, sus_map: $m, sus_path_loop: $l (excluded zygote-inherited APKs from sus_path)" >> "$LOG"
   apply_open_redirects
+  apply_nomount_whiteouts
   echo "open_redirect: $r (sepolicy.cil + file_contexts + Updater.xml)" >> "$LOG"
   sleep 20
   clean_props
   apply_open_redirects
-  echo "done $(date) (event-driven prop_watch.sh v2.5 launched)" >> "$LOG"
+  echo "done $(date) (event-driven prop_watch.sh v2.7 launched)" >> "$LOG"
   watch_props
 }
 
