@@ -5,11 +5,13 @@ B=/data/adb/ksu/bin/ksu_susfs
 R=/data/adb/ksu/bin/resetprop
 LOG="$MODDIR/last.log"
 
+# Don sach cac prop lo dau hieu custom ROM (lineage/adb_root/test-keys) va trang thai ADB
 clean_props() {
   getprop | sed -n 's/^ 0\?\s*\[\([^]]*\)\]: .*/\1/p; s/^\[\([^]]*\)\]: .*/\1/p' | grep -iE 'lineage|adb_root' | while read -r p; do
     $R -d "$p" 2>/dev/null
   done
   $R -d service.adb.root 2>/dev/null
+  # Gia lap trang thai daemon ADB da dung de qua mat kiem tra BShield
   $R -n init.svc.adb_root "" 2>/dev/null
   $R -n init.svc.adbd "stopped" 2>/dev/null
   for t in ro.build.type ro.bootimage.build.type ro.odm.build.type ro.product.build.type ro.system.build.type ro.system_dlkm.build.type ro.system_ext.build.type ro.vendor.build.type ro.vendor_dlkm.build.type; do
@@ -18,6 +20,7 @@ clean_props() {
   for t in ro.build.tags ro.system.build.tags ro.vendor.build.tags ro.product.build.tags ro.odm.build.tags ro.system_ext.build.tags ro.bootimage.build.tags ro.vendor_dlkm.build.tags ro.system_dlkm.build.tags; do
     $R -n "$t" release-keys
   done
+  # Doi test-keys -> release-keys trong display.id nhung giu nguyen ma build con lai
   display_id="$(getprop ro.build.display.id)"
   case "$display_id" in
     *test-keys*)
@@ -45,9 +48,12 @@ apply_open_redirects() {
   done
 }
 
+# An toan bo file *lineage*/*crdroid*/addon.d chi rieng cho UID cac app nhay cam qua VFS whiteout
+# (khong anh huong AppZygote hay system_server nhu sus_path toan cuc).
 apply_vfs_whiteouts() {
   VFS_CMD=""
   VFS_NAME=""
+  # Uu tien NoMount; neu khong co thi fallback sang Hybrid Mount VFS (hm1)
   for nm in /data/adb/modules/nomount/bin/nm /data/adb/ksu/bin/nm; do
     if [ -x "$nm" ] && "$nm" version >/dev/null 2>&1; then
       VFS_CMD="$nm"
@@ -87,6 +93,7 @@ apply_vfs_whiteouts() {
   [ -e /system/addon.d ] && expose="/system/addon.d
 $expose"
 
+  # Dung heredoc thay vi pipe de bien dem vfs_w khong bi mat trong subshell
   for uid in $uid_list; do
     while IFS= read -r file; do
       [ -n "$file" ] && $VFS_CMD rule add --whiteout "$file" --uid "$uid" >/dev/null 2>&1 && vfs_w=$((vfs_w+1))
