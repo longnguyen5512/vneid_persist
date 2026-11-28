@@ -45,11 +45,26 @@ apply_open_redirects() {
   done
 }
 
-apply_nomount_whiteouts() {
-  NM=/data/adb/modules/nomount/bin/nm
-  [ -x "$NM" ] || NM=/data/adb/ksu/bin/nm
-  [ -x "$NM" ] || return 0
-  "$NM" version >/dev/null 2>&1 || return 0
+apply_vfs_whiteouts() {
+  VFS_CMD=""
+  VFS_NAME=""
+  for nm in /data/adb/modules/nomount/bin/nm /data/adb/ksu/bin/nm; do
+    if [ -x "$nm" ] && "$nm" version >/dev/null 2>&1; then
+      VFS_CMD="$nm"
+      VFS_NAME="nomount"
+      break
+    fi
+  done
+  if [ -z "$VFS_CMD" ]; then
+    for hm in /data/adb/modules/hybrid_mount/hybrid-mount /data/adb/ksu/bin/hybrid-mount; do
+      if [ -x "$hm" ] && "$hm" vfs version >/dev/null 2>&1 && "$hm" vfs rule list >/dev/null 2>&1; then
+        VFS_CMD="$hm vfs"
+        VFS_NAME="hybridmount"
+        break
+      fi
+    done
+  fi
+  [ -n "$VFS_CMD" ] || return 0
 
   pkgs="com.vnid"
   if [ -f "$MODDIR/target_pkgs.txt" ]; then
@@ -65,7 +80,7 @@ apply_nomount_whiteouts() {
   done
   [ -z "$uid_list" ] && return 0
 
-  nm_w=0
+  vfs_w=0
   expose=$(find /system /product /system_ext /vendor \
     \( -iname '*lineage*' -o -iname '*crdroid*' \) \
     -prune -print 2>/dev/null)
@@ -73,11 +88,13 @@ apply_nomount_whiteouts() {
 $expose"
 
   for uid in $uid_list; do
-    printf '%s\n' "$expose" | while IFS= read -r file; do
-      [ -n "$file" ] && "$NM" rule add --whiteout "$file" --uid "$uid" >/dev/null 2>&1 && nm_w=$((nm_w+1))
-    done
+    while IFS= read -r file; do
+      [ -n "$file" ] && $VFS_CMD rule add --whiteout "$file" --uid "$uid" >/dev/null 2>&1 && vfs_w=$((vfs_w+1))
+    done <<EOF
+$expose
+EOF
   done
-  echo "nomount_whiteout: uids=[$uid_list]" >> "$LOG"
+  echo "vfs_whiteout ($VFS_NAME): $vfs_w rules, uids=[$uid_list]" >> "$LOG"
 }
 
 watch_props() {
@@ -113,12 +130,12 @@ run_once() {
   done
   echo "sus_path: $n, sus_map: $m, sus_path_loop: $l (excluded zygote-inherited APKs from sus_path)" >> "$LOG"
   apply_open_redirects
-  apply_nomount_whiteouts
+  apply_vfs_whiteouts
   echo "open_redirect: $r (sepolicy.cil + file_contexts + Updater.xml)" >> "$LOG"
   sleep 20
   clean_props
   apply_open_redirects
-  echo "done $(date) (event-driven prop_watch.sh v2.7 launched)" >> "$LOG"
+  echo "done $(date) (event-driven prop_watch.sh v2.8 launched)" >> "$LOG"
   watch_props
 }
 

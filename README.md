@@ -1,14 +1,14 @@
 # vneid_persist
 
-KernelSU-Next + SuSFS + NoMount module (`v2.7`) for hiding custom ROM (`lineage` / `crdroid` / `adb_root`) traces from sensitive apps (such as VNeID / BShield) while keeping `AppZygote` stable across reboots.
+KernelSU-Next + SuSFS + NoMount/HybridMount module (`v2.8`) for hiding custom ROM (`lineage` / `crdroid` / `adb_root`) traces from sensitive apps (such as VNeID / BShield) while keeping `AppZygote` stable across reboots.
 
 ## Features
 
 - **Event-driven prop nuker (`prop_watch.sh` + `bin/resetprop-rs`)**:
   - Uses `resetprop-rs --wait` (futex `futex_wait_queue_me`, 0% CPU polling) to watch `sys.lineage_settings_system_version`, `sys.lineage_settings_secure_version`, and `sys.lineage_settings_global_version`, then immediately removes them with `resetprop-rs --nuke` (falls back to `--hexpatch-delete` / `resetprop -d`).
   - Also sweeps `lineage` / `adb_root` properties, sets `init.svc.adb_root=""` and `init.svc.adbd="stopped"`, and normalizes `test-keys` → `release-keys` in `ro.build.display.id` / `ro.build.keys`.
-- **NoMount per-UID whiteouts (`service.sh`)**:
-  - When NoMount (`nm`) is active, applies `nm rule add --whiteout <path> --uid <uid>` for `com.vnid` (plus optional packages in `target_pkgs.txt`) across all `*lineage*`, `*crdroid*`, and `/system/addon.d` paths without affecting `AppZygote` or `system_server`.
+- **VFS per-UID whiteouts (`service.sh`)**:
+  - Auto-detects **NoMount** (`nm`) or **Hybrid Mount VFS** (`hybrid-mount vfs`) and applies `rule add --whiteout <path> --uid <uid>` for `com.vnid` (plus optional packages in `target_pkgs.txt`) across all `*lineage*`, `*crdroid*`, and `/system/addon.d` paths without affecting `AppZygote` or `system_server`.
 - **AppZygote-safe SuSFS hiding (`service.sh`)**:
   - Applies `add_sus_map`, `add_sus_path`, and `add_sus_path_loop` to `*lineage*`, `*crdroid*`, and debug init/config files while excluding Zygote-inherited overlay/framework APKs (`org.lineageos.platform-res.apk`, `LineageResUnicorn.apk`, `LineageResXiaomi.apk`) from `sus_path`.
 - **VFS-pinned `open_redirect` (`prop_watch.sh`)**:

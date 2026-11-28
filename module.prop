@@ -1,6 +1,6 @@
 id=vneid_persist
 name=VNeID & Custom ROM Stealth Persist
-version=v2.7
-versionCode=27
+version=v2.8
+versionCode=28
 author=nyx
-description=Event-driven LineageOS/adb_root prop nuker (resetprop-rs), SuSFS sus_path_loop + NoMount per-UID whiteout (*lineage*/*crdroid*), and VFS-pinned open_redirect
+description=Event-driven LineageOS/adb_root prop nuker (resetprop-rs), SuSFS sus_path_loop + NoMount/HybridMount per-UID whiteout (*lineage*/*crdroid*), and VFS-pinned open_redirect
