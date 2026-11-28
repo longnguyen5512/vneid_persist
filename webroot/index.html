@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>vneid_persist</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="top-bar">
+    <div class="top-bar-row">
+      <div class="title-wrap">
+        <h1 class="app-title">vneid_persist</h1>
+        <span class="status-pill" id="selected-count">0 selected</span>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn" id="btn-refresh" type="button" aria-label="Refresh packages" title="Refresh">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="search-bar">
+      <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+      <input class="search-input" id="search" type="search" placeholder="Search app name or package…" autocomplete="off" spellcheck="false">
+      <button class="clear-btn" id="btn-clear-search" type="button" aria-label="Clear search" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+      </button>
+    </div>
+
+    <div class="filter-row" role="tablist" aria-label="Filter applications">
+      <button class="chip active" data-filter="all" type="button">All</button>
+      <button class="chip" data-filter="selected" type="button">Selected</button>
+      <button class="chip" data-filter="user" type="button">User</button>
+      <button class="chip" data-filter="system" type="button">System</button>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div id="loading-state" class="state-box">
+      <div class="spinner" aria-hidden="true"></div>
+      <p>Loading installed apps…</p>
+    </div>
+    <div id="empty-state" class="state-box" hidden>
+      <svg class="empty-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm1-5C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8z"/></svg>
+      <p>No matching applications</p>
+    </div>
+    <div id="apps-list" class="apps-list" role="list"></div>
+  </main>
+
+  <div class="fab-wrap">
+    <button class="fab" id="apply-btn" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/></svg>
+      <span id="fab-label">Apply</span>
+    </button>
+  </div>
+
+  <template id="app-template">
+    <div class="app-card" role="listitem">
+      <div class="app-icon-wrap">
+        <img class="app-icon" alt="" loading="lazy" decoding="async">
+        <div class="app-icon-fallback" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 8h4V4H4v4zm6 12h4v-4h-4v4zm-6 0h4v-4H4v4zm0-6h4v-4H4v4zm6 0h4v-4h-4v4zm6-10v4h4V4h-4zm-6 4h4V4h-4v4zm6 6h4v-4h-4v4zm0 6h4v-4h-4v4z"/></svg>
+        </div>
+      </div>
+      <div class="app-meta">
+        <div class="app-name-row">
+          <span class="app-name"></span>
+          <span class="sys-badge" hidden>System</span>
+        </div>
+        <span class="app-pkg"></span>
+      </div>
+      <label class="m3-switch">
+        <input type="checkbox" class="checkbox">
+        <span class="switch-track"><span class="switch-thumb"></span></span>
+      </label>
+    </div>
+  </template>
+</body>
+</html>

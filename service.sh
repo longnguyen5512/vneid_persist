@@ -72,11 +72,12 @@ apply_vfs_whiteouts() {
   fi
   [ -n "$VFS_CMD" ] || return 0
 
-  pkgs="com.vnid com.google.android.apps.walletnfcrel"
-  if [ -f "$MODDIR/target_pkgs.txt" ]; then
-    extra=$(grep -vE '^[[:space:]]*(#|$)' "$MODDIR/target_pkgs.txt" | tr '\n' ' ')
-    [ -n "$extra" ] && pkgs="$pkgs $extra"
+  # Doc danh sach package tu target_pkgs.txt (neu chua co thi khoi tao mac dinh VNeID + Google Wallet)
+  if [ ! -f "$MODDIR/target_pkgs.txt" ]; then
+    printf '%s\n' "com.vnid" "com.google.android.apps.walletnfcrel" > "$MODDIR/target_pkgs.txt"
   fi
+  pkgs=$(grep -vE '^[[:space:]]*(#|$)' "$MODDIR/target_pkgs.txt" | tr '\n' ' ')
+  [ -n "$pkgs" ] || return 0
 
   pkg_list=$(cmd package list packages -U 2>/dev/null)
   uid_list=""
@@ -146,4 +147,8 @@ run_once() {
   watch_props
 }
 
-if [ "$1" = "now" ]; then run_once; else (run_once >/dev/null 2>&1 &); fi
+case "$1" in
+  whiteouts) apply_vfs_whiteouts ;;
+  now) run_once ;;
+  *) (run_once >/dev/null 2>&1 &) ;;
+esac

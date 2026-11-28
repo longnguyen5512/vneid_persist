@@ -1,8 +1,12 @@
 # vneid_persist
 
-KernelSU-Next + SuSFS + NoMount/HybridMount module (`v2.8`) for hiding custom ROM (`lineage` / `crdroid` / `adb_root`) traces from sensitive apps (such as VNeID / BShield) while keeping `AppZygote` stable across reboots.
+KernelSU-Next + SuSFS + NoMount/HybridMount module (`v2.9`) for hiding custom ROM (`lineage` / `crdroid` / `adb_root`) traces from sensitive apps (such as VNeID / Google Wallet / banking apps) while keeping `AppZygote` stable across reboots.
 
 ## Features
+
+- **Material 3 WebUI (`webroot/`)**:
+  - Select any installed app using localized app names (`ksu.getPackagesInfo`), `packageName`, and app icons (`ksu://icon/<pkg>`), with search and `All` / `Selected` / `User` / `System` filters.
+  - Saves selections to `target_pkgs.txt` (pre-seeded with `com.vnid` and `com.google.android.apps.walletnfcrel`) and applies VFS whiteouts immediately via `service.sh whiteouts`.
 
 - **Event-driven prop nuker (`prop_watch.sh` + `bin/resetprop-rs`)**:
   - Uses `resetprop-rs --wait` (futex `futex_wait_queue_me`, 0% CPU polling) to watch `sys.lineage_settings_system_version`, `sys.lineage_settings_secure_version`, and `sys.lineage_settings_global_version`, then immediately removes them with `resetprop-rs --nuke` (falls back to `--hexpatch-delete` / `resetprop -d`).
