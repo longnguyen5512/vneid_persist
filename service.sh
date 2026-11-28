@@ -103,8 +103,8 @@ run_once() {
     [ -e "$p" ] || continue
     $B add_sus_map "$p" >/dev/null 2>&1 && m=$((m+1))
     case "$p" in
-      */framework/*|*/overlay/*|*-res.apk|*idmap*|/data/resource-cache/*|*/org.lineageos.platform-res.apk|*/LineageResUnicorn.apk|*/LineageResXiaomi.apk)
-        # Keep Zygote-inherited overlay/framework APKs openable during AppZygote ForkCommon ReopenOrDetach
+      */framework/*|*/overlay/*|*-res.apk|*/app/*|*/priv-app/*|*idmap*|/data/resource-cache/*|*/org.lineageos.platform-res.apk|*/LineageResUnicorn.apk|*/LineageResXiaomi.apk)
+        # Keep Zygote-inherited overlay/framework APKs and system apps openable by their own UID
         continue
         ;;
     esac
