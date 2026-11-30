@@ -3,14 +3,25 @@ MODDIR=${0%/*}
 B=/data/adb/ksu/bin/ksu_susfs
 [ -x "$B" ] || B=/data/adb/ksu/bin/susfs
 R=/data/adb/ksu/bin/resetprop
+RP="$MODDIR/bin/resetprop-rs"
+[ -f "$RP" ] && chmod 755 "$RP" 2>/dev/null
 LOG="$MODDIR/last.log"
 
 # Don sach cac prop lo dau hieu custom ROM (lineage/adb_root/test-keys) va trang thai ADB
 clean_props() {
   getprop | sed -n 's/^ 0\?\s*\[\([^]]*\)\]: .*/\1/p; s/^\[\([^]]*\)\]: .*/\1/p' | grep -iE 'lineage|adb_root' | while read -r p; do
-    $R -d "$p" 2>/dev/null
+    case "$p" in init.svc.adb_root) continue ;; esac
+    if [ -x "$RP" ]; then
+      "$RP" --nuke "$p" 2>/dev/null || $R -d "$p" 2>/dev/null
+    else
+      $R -d "$p" 2>/dev/null
+    fi
   done
-  $R -d service.adb.root 2>/dev/null
+  if [ -x "$RP" ]; then
+    "$RP" --nuke service.adb.root 2>/dev/null || $R -d service.adb.root 2>/dev/null
+  else
+    $R -d service.adb.root 2>/dev/null
+  fi
   # Gia lap trang thai daemon ADB da dung de qua mat kiem tra BShield
   $R -n init.svc.adb_root "" 2>/dev/null
   $R -n init.svc.adbd "stopped" 2>/dev/null
@@ -28,6 +39,11 @@ clean_props() {
       ;;
   esac
   $R -n ro.build.keys release-keys
+  if [ -x "$RP" ]; then
+    "$RP" --compact >/dev/null 2>&1 || true
+  else
+    $R -c >/dev/null 2>&1 || true
+  fi
 }
 
 apply_open_redirects() {

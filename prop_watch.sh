@@ -14,6 +14,7 @@ SUSFS_BIN=/data/adb/ksu/bin/ksu_susfs
 [ -x "$SUSFS_BIN" ] || SUSFS_BIN=/data/adb/ksu/bin/susfs
 BB=/data/adb/ksu/bin/busybox
 FAKE_DIR=/data/adb/brene/fake_files
+[ -f "$RP" ] && chmod 755 "$RP" 2>/dev/null
 
 # Atomic-safe single-instance check (verifies both PID liveness and /proc/<pid>/cmdline)
 if [ -f "$PIDF" ]; then
@@ -75,9 +76,18 @@ nuke_prop() {
 }
 
 sweep_lineage_props() {
+  changed=0
   for p in $(getprop | sed -n 's/^\[\([^]]*\)\]: .*/\1/p' | grep -iE 'lineage|adb_root'); do
-    nuke_prop "$p" && echo "$(date '+%m-%d %H:%M:%S') nuke $p" >> "$LOG"
+    case "$p" in init.svc.adb_root) continue ;; esac
+    nuke_prop "$p" && echo "$(date '+%m-%d %H:%M:%S') nuke $p" >> "$LOG" && changed=1
   done
+  if [ "$changed" = "1" ]; then
+    if [ -x "$RP" ]; then
+      "$RP" --compact >/dev/null 2>&1 || true
+    else
+      $KSU_RP -c >/dev/null 2>&1 || true
+    fi
+  fi
   [ "$(wc -l < "$LOG" 2>/dev/null || echo 0)" -gt 300 ] && { tail -100 "$LOG" > "$LOG.tmp" && mv "$LOG.tmp" "$LOG"; }
 }
 
