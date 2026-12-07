@@ -114,7 +114,23 @@ watch_one() {
   done
 }
 
+watch_spoof() {
+  target="$1"
+  expected="$2"
+  while true; do
+    cur=$(getprop "$target" 2>/dev/null)
+    if [ -n "$cur" ] && [ "$cur" != "$expected" ]; then
+      $KSU_RP -n "$target" "$expected" >/dev/null 2>&1
+      echo "$(date '+%m-%d %H:%M:%S') spoof $target=$expected (was $cur)" >> "$LOG"
+    fi
+    "$RP" --wait "$target" >/dev/null 2>&1 || sleep 60
+  done
+}
+
 watch_one sys.lineage_settings_system_version &
 watch_one sys.lineage_settings_secure_version &
 watch_one sys.lineage_settings_global_version &
+watch_spoof init.svc.adbd stopped &
+watch_spoof init.svc_debug_pid.adbd "" &
+watch_spoof persist.sys.usb.config mtp &
 wait
